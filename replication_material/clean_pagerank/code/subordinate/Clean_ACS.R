@@ -8,7 +8,7 @@ library(tidyverse)
 library(data.table)
 
 # Load raw ACS once
-census_raw <- fread(paste0(wd, "/data/raw/acs_raw.csv"))
+census_raw <- fread(paste0(raw_dir, "/acs_raw.csv"))
 
 # Output directory
 output_dir <- paste0(wd, "/data/processed")

@@ -6,10 +6,10 @@ import os
 # ---------------------------------------------------------------------
 # 1.  File paths
 # ---------------------------------------------------------------------
-os.chdir(r"G:\.shortcut-targets-by-id\1boJDCakyAAS94F5KjSRVfXd4ICmDvdRP\Measuring and Pricing Neighborhood Characteristics\clean_pagerank\code")
+# wd (GitHub clean_pagerank folder) and raw_dir (raw data folder) are set in Master.R
 
-crosswalk_file = r"..\data\raw\cbsa2fipsxw.csv"
-acs_file       = (r"..\data\processed\total_flows_metro_rolling5_2019.csv")  # <─ NEW
+crosswalk_file = os.path.join(raw_dir, "cbsa2fipsxw.csv")
+acs_file       = os.path.join(wd, "data/processed/total_flows_metro_rolling5_2019.csv")  # <─ NEW
 
 # ---------------------------------------------------------------------
 # 2.  Read the list of CBSAs that appear in ACS (col = MET2013, int)
@@ -44,7 +44,7 @@ cw = cw[['fips', 'cbsa']].astype(int)
 source      = 'irs'
 label       = 'Out'
 rolling     = 5
-output_dir  = "../data/irs_acs_subset"
+output_dir  = os.path.join(wd, "data/irs_acs_subset")
 os.makedirs(output_dir, exist_ok=True)
 
 for year in range(1990, 2022):
@@ -53,7 +53,7 @@ for year in range(1990, 2022):
 
         st   = str(year)[2:]
         end  = str(year + 1)[2:]
-        in_f = f"../data/processed/{source}_{label}_{st}{end}.csv"
+        in_f = os.path.join(wd, f"data/processed/{source}_{label}_{st}{end}.csv")
         df   = pd.read_csv(in_f)
 
         # Clean FIPS

@@ -7,14 +7,12 @@ library(tigris)
 library(sf)
 
 # ---------------------------------------------------------------------------
-# Paths (set wd before running)
+# Paths (wd and raw_dir are set in Master.R)
 # ---------------------------------------------------------------------------
-
-wd <- "G:/.shortcut-targets-by-id/1boJDCakyAAS94F5KjSRVfXd4ICmDvdRP/Measuring and Pricing Neighborhood Characteristics/clean_pagerank"
 
 input_dir  <- file.path(wd, "output")
 output_dir <- file.path(wd, "output", "12_5_2025")
-raw_data <- file.path(wd, "data/raw")
+raw_data <- raw_dir
 
 # ---------------------------------------------------------------------------
 # 1. METRO-LEVEL IRS PAGERANK
@@ -101,7 +99,7 @@ irs_county <- fread(paste0(wd, "/output/irs_county_pagerank_combined.csv"))
 irs_county <- irs_county %>%
   select(c(name, state, fips, irs_county_rank_2021))
 
-cbsa2fips <- fread(paste0(wd,"/data/raw/cbsa2fipsxw.csv"))
+cbsa2fips <- fread(paste0(raw_dir,"/cbsa2fipsxw.csv"))
 
 # Ensure FIPS in cbsa2fips is a proper 5-digit code
 cbsa2fips <- cbsa2fips %>%
@@ -165,22 +163,22 @@ library(data.table)
 library(dplyr)
 
 # load each year (keep only YEAR, GEO_ID, pop)
-r1 <- fread(paste0(wd, "/data/raw/nhgis0014_csv/nhgis0014_ds239_20185_county.csv")) %>%
+r1 <- fread(paste0(raw_dir, "/nhgis0014_csv/nhgis0014_ds239_20185_county.csv")) %>%
   transmute(YEAR, GEO_ID = GEOID, pop = AJWME001)
 
-r2 <- fread(paste0(wd, "/data/raw/nhgis0014_csv/nhgis0014_ds244_20195_county.csv")) %>%
+r2 <- fread(paste0(raw_dir, "/nhgis0014_csv/nhgis0014_ds244_20195_county.csv")) %>%
   transmute(YEAR, GEO_ID = GEOID, pop = ALUBE001)
 
-r3 <- fread(paste0(wd, "/data/raw/nhgis0014_csv/nhgis0014_ds249_20205_county.csv")) %>%
+r3 <- fread(paste0(raw_dir, "/nhgis0014_csv/nhgis0014_ds249_20205_county.csv")) %>%
   transmute(YEAR, GEO_ID = GEOID, pop = AMPVE001)
 
-r4 <- fread(paste0(wd, "/data/raw/nhgis0014_csv/nhgis0014_ds254_20215_county.csv")) %>%
+r4 <- fread(paste0(raw_dir, "/nhgis0014_csv/nhgis0014_ds254_20215_county.csv")) %>%
   transmute(YEAR, GEO_ID, pop = AON4E001)
 
-r5 <- fread(paste0(wd, "/data/raw/nhgis0014_csv/nhgis0014_ds262_20225_county.csv")) %>%
+r5 <- fread(paste0(raw_dir, "/nhgis0014_csv/nhgis0014_ds262_20225_county.csv")) %>%
   transmute(YEAR, GEO_ID, pop = AQNFE001)
 
-r6 <- fread(paste0(wd, "/data/raw/nhgis0014_csv/nhgis0014_ds267_20235_county.csv")) %>%
+r6 <- fread(paste0(raw_dir, "/nhgis0014_csv/nhgis0014_ds267_20235_county.csv")) %>%
   transmute(YEAR, GEO_ID, pop = ASN1E001)
 
 # stack
@@ -500,7 +498,7 @@ plotsp1 <- irs_county %>%
   filter(pop_change_2021_2022 > -10, pop_change_2021_2022 < 15) %>%
   ggplot(aes(x = pop_change_2021_2022, y = log(irs_county_eigen_2021))) +
   geom_point() +
-  geom_smooth(method = "loess") +
+  geom_smooth(method = "loess", color = "grey40") +
   theme_minimal() +
   labs(x = "County % Growth", y = "Log Page Rank", 
        title = "County-level Page Rank v.s. Population Change, 2021-2022")
@@ -510,7 +508,7 @@ binplotsp1 <- irs_county %>%
   filter(pop_change_2021_2022 > -10, pop_change_2021_2022 < 15) %>%
   ggplot(aes(x = pop_change_2021_2022, y = log(irs_county_eigen_2021))) +
   geom_point(stat = "summary_bin", bins = 40, fun = "mean") +
-  geom_smooth(method = "loess") +
+  geom_smooth(method = "loess", color = "grey40") +
   theme_minimal() +
   labs(x = "County % Growth", y = "Log Page Rank", 
        title = "County-level Page Rank v.s. Population Change, 2021-2022")
@@ -540,12 +538,20 @@ binplotsp2
 
 ggsave(
   file.path(output_dir, "1_9_2026_pagerank_log_vs_pop_change_scatter.png"),
-  plotsp1, width = 8, height = 6, dpi = 300
+  plotsp1, width = 8, height = 6, dpi = 600
+)
+ggsave(
+  file.path(output_dir, "1_9_2026_pagerank_log_vs_pop_change_scatter.pdf"),
+  plotsp1, width = 8, height = 6, device = cairo_pdf
 )
 
 ggsave(
   file.path(output_dir, "1_9_2026_pagerank_log_vs_pop_change_binned.png"),
-  binplotsp1, width = 8, height = 6, dpi = 300
+  binplotsp1, width = 8, height = 6, dpi = 600
+)
+ggsave(
+  file.path(output_dir, "1_9_2026_pagerank_log_vs_pop_change_binned.pdf"),
+  binplotsp1, width = 8, height = 6, device = cairo_pdf
 )
 
 ggsave(
@@ -568,7 +574,7 @@ library(data.table)
 library(dplyr)
 library(ggplot2)
 
-cbsa2fips <- fread(file = paste0(wd, "/data/raw/cbsa2fipsxw.csv"))
+cbsa2fips <- fread(file = paste0(raw_dir, "/cbsa2fipsxw.csv"))
 cbsa2fips$fips <- cbsa2fips$fipsstatecode * 1000 + cbsa2fips$fipscountycode
 
 cbsa2fips <- full_join(cbsa2fips, pop_change, by = "fips")
@@ -1096,19 +1102,29 @@ race_cor_plot
 tenure_cor_plot
 
 ggsave(file.path(output_dir, "correlation_age_group.png"),
-       age_cor_plot, width = 8, height = 6, dpi = 300)
+       age_cor_plot, width = 8, height = 6, dpi = 600)
+ggsave(file.path(output_dir, "correlation_age_group.pdf"),
+       age_cor_plot, width = 8, height = 6, device = cairo_pdf)
 
 ggsave(file.path(output_dir, "correlation_education.png"),
-       educ_cor_plot, width = 10, height = 6, dpi = 300)
+       educ_cor_plot, width = 10, height = 6, dpi = 600)
+ggsave(file.path(output_dir, "correlation_education.pdf"),
+       educ_cor_plot, width = 10, height = 6, device = cairo_pdf)
 
 ggsave(file.path(output_dir, "correlation_children.png"),
-       kids_cor_plot, width = 8, height = 6, dpi = 300)
+       kids_cor_plot, width = 8, height = 6, dpi = 600)
+ggsave(file.path(output_dir, "correlation_children.pdf"),
+       kids_cor_plot, width = 8, height = 6, device = cairo_pdf)
 
 ggsave(file.path(output_dir, "correlation_race_ethnicity.png"),
-       race_cor_plot, width = 8, height = 6, dpi = 300)
+       race_cor_plot, width = 8, height = 6, dpi = 600)
+ggsave(file.path(output_dir, "correlation_race_ethnicity.pdf"),
+       race_cor_plot, width = 8, height = 6, device = cairo_pdf)
 
 ggsave(file.path(output_dir, "correlation_home_tenure.png"),
-       tenure_cor_plot, width = 8, height = 6, dpi = 300)
+       tenure_cor_plot, width = 8, height = 6, dpi = 600)
+ggsave(file.path(output_dir, "correlation_home_tenure.pdf"),
+       tenure_cor_plot, width = 8, height = 6, device = cairo_pdf)
 
 
 # ------------------------------------------------------------
@@ -1247,7 +1263,7 @@ industry_cor_plot <- cor_heatmap(
   industry_vars,
   industry_labels,
   title = paste0("Correlation of Industry-specific (NAICS) Page Ranks, 2023 5-year ACS")
-)  #+ scale_fill_gradient(low = "lightgray", high = "black", name = "Corr.")
+) + scale_fill_gradient(low = "lightgray", high = "black", name = "Corr.")
 
 industry_cor_plot
 
@@ -1257,6 +1273,13 @@ ggsave(
   width = 16,
   height = 12,
   dpi = 600
+)
+ggsave(
+  file.path(output_dir, "correlation_industry_pageranks.pdf"),
+  industry_cor_plot,
+  width = 16,
+  height = 12,
+  device = cairo_pdf
 )
 
 
@@ -1658,11 +1681,12 @@ pal <- c(
   "99–100th"= "#698D71"
 )
 
+pal <- gray.colors(9, start = 1, end = 0)[3:9]
 
 # 5. Plot
 rank_map <- ggplot(map_df) +
   geom_sf(aes(fill = desirability_bin), color = "white") +
-  scale_fill_manual(values = pal, na.value = "grey") +
+  scale_fill_manual(values = pal, na.value = "white") +
   labs(
     title = "IRS Page Rank for U.S. Counties, 2021-2022",
     fill  = "Desirability Percentile"
@@ -1679,6 +1703,8 @@ rank_map
 
 ggsave(file.path(output_dir, "rank_7bin_map.png"),
        rank_map, width = 8, height = 6, dpi = 900)
+ggsave(file.path(output_dir, "rank_7bin_map.pdf"),
+       rank_map, width = 8, height = 6, device = cairo_pdf)
 
 ################################################################################
 # IRS metro map

@@ -4,7 +4,7 @@ import networkx as nx
 import os
 
 # Use your local crosswalk path
-crosswalk_file = os.path.join(wd, "data/raw/cbsa2fipsxw.csv")
+crosswalk_file = os.path.join(raw_dir, "cbsa2fipsxw.csv")
 
 # Read and construct full county FIPS and CBSA
 crosswalk = pd.read_csv(crosswalk_file, dtype={'fipsstatecode': int, 'fipscountycode': int, 'cbsacode': int})

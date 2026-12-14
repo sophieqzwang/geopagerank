@@ -28,7 +28,7 @@ py$wd <- wd
 
 input_dir <- paste0(wd, "/data/rankings")
 output_dir <- paste0(wd, "/output")
-py_script <- paste0(wd, "/code/subordinate/run_acs_rolling5_pagerank.py")
+py_script <- paste0(code_dir, "/subordinate/run_acs_rolling5_pagerank.py")
 
 # Run Python PageRank generator
 
@@ -80,41 +80,69 @@ merged_dt <- merged_dt %>%
   ))
 
 
-# Merge with CBSA geometry
+# Merge with CBSA names and geometry (Census July 2023 delineation)
+#
+# The metro codes in the ACS data are IPUMS MET2013 codes (2013 delineation).
+#   Step 1: look up each code in the July 2023 CBSA list; no match -> NA
+#   Step 2: for the NAs, use the 2013 -> 2023 crosswalk
+#   Step 3: stop if any metro is still without a name
 
-metros <- core_based_statistical_areas(cb = TRUE, year = 2020) %>%
-  st_transform(4326) %>%
-  select(GEOID, NAME, geometry)
-
-geo_merged <- metros %>%
-  inner_join(merged_dt, by = c("GEOID" = "metro"))
-
-merged_dt <- metros %>%
-  select(GEOID, NAME) %>%
-  as.data.frame() %>%
-  inner_join(merged_dt, by = c("GEOID" = "metro"))
-
-names(merged_dt)[names(merged_dt) == "GEOID"] <- "metro"
-names(merged_dt)[names(merged_dt) == "NAME"] <- "metro_name"
-
+# "Rest of state" units created in Clean_ACS.R (STATEFIP + 100000) are not metros
 merged_dt <- merged_dt %>%
-  select(!matches("^industry_ _\\d{4}$|^rank_industry_ _\\d{4}$")) %>%
-  select(-c(geometry))
+  filter(as.numeric(metro) < 100000)
 
-met_names_df <- read.csv(paste0(wd, "/data/raw/cbsa2fipsxw.csv" ))
+# Step 1: July 2023 names, matched on the CBSA code
+
+met_names_df <- read.csv(paste0(raw_dir, "/cbsa2fipsxw.csv" ))
 met_names_df <- select(met_names_df, c(cbsacode, cbsatitle)) %>%
   distinct()
 
 met_names_df$metro <- as.character(met_names_df$cbsacode)
-met_names_df$GEOID <- as.character(met_names_df$cbsacode)
 
-merged_dt <- left_join(merged_dt, met_names_df)
-merged_dt$metro_name[!is.na(merged_dt$cbsatitle)] <- merged_dt$cbsatitle[!is.na(merged_dt$cbsatitle)]
-merged_dt <- select(merged_dt, -c(cbsacode, cbsatitle, GEOID))
+merged_dt <- left_join(merged_dt, select(met_names_df, metro, cbsatitle), by = "metro")
+merged_dt$metro_name <- merged_dt$cbsatitle                                  # NA if the code is not in the 2023 list
+merged_dt$cbsa_2023  <- ifelse(is.na(merged_dt$cbsatitle), NA, merged_dt$metro)
+merged_dt <- select(merged_dt, -cbsatitle)
 
-geo_merged <- left_join(geo_merged, met_names_df)
-geo_merged$NAME[!is.na(geo_merged$cbsatitle)] <- geo_merged$cbsatitle[!is.na(geo_merged$cbsatitle)]
-geo_merged <- select(geo_merged, -c(cbsacode, cbsatitle, metro))
+# Step 2: 2013 -> 2023 crosswalk for the codes that failed in step 1
+
+cbsa_xwalk <- read.csv(paste0(code_dir, "/subordinate/cbsa_2013_to_2023_crosswalk.csv"),
+                       colClasses = "character")
+cbsa_xwalk$cbsa_2023[cbsa_xwalk$cbsa_2023 == ""] <- NA
+
+xw_row  <- match(merged_dt$metro, cbsa_xwalk$cbsa_2013)
+to_fill <- is.na(merged_dt$metro_name) & !is.na(xw_row)
+
+merged_dt$metro_name[to_fill] <- cbsa_xwalk$metro_name[xw_row[to_fill]]
+merged_dt$cbsa_2023[to_fill]  <- cbsa_xwalk$cbsa_2023[xw_row[to_fill]]
+
+# Step 3: no metro may be left without a name
+
+if (any(is.na(merged_dt$metro_name))) {
+  stop("ACS metro codes with no 2023 name (add them to cbsa_2013_to_2023_crosswalk.csv): ",
+       paste(merged_dt$metro[is.na(merged_dt$metro_name)], collapse = ", "))
+}
+
+merged_dt <- merged_dt %>%
+  relocate(metro, metro_name) %>%
+  arrange(metro)
+
+# Geometry: 2023 CBSA boundaries, matched on the 2023 code
+# (metros with no 2023 CBSA of their own are not in the map file)
+
+metros <- core_based_statistical_areas(cb = TRUE, year = 2023) %>%
+  st_transform(4326) %>%
+  select(GEOID, geometry)
+
+geo_merged <- metros %>%
+  inner_join(filter(merged_dt, !is.na(cbsa_2023)), by = c("GEOID" = "cbsa_2023")) %>%
+  rename(NAME = metro_name) %>%
+  relocate(GEOID, NAME) %>%
+  select(-metro)
+
+merged_dt <- merged_dt %>%
+  select(!matches("^industry_ _\\d{4}$|^rank_industry_ _\\d{4}$")) %>%
+  select(-cbsa_2023)
 
 # Save
 

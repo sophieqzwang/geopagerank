@@ -17,13 +17,13 @@ def get_migration_folder(start_year: int, end_year: int) -> str:
 
     	# For start years from 1990 to 2003
     	if 1990 <= start_year <= 2003:
-    		return os.path.join(wd, f"data/raw/irs/{start_year}to{end_year}CountyMigration") #f"../data/input/irs/{start_year}to{end_year}CountyMigration"
+    		return os.path.join(raw_dir, f"irs/{start_year}to{end_year}CountyMigration") #f"../data/input/irs/{start_year}to{end_year}CountyMigration"
 
     	elif 2004 <= start_year <= 2010:
-    		return os.path.join(wd, f"data/raw/irs/county{st_yr}{end_yr}") #f"../data/input/irs/county{st_yr}{end_yr}"
+    		return os.path.join(raw_dir, f"irs/county{st_yr}{end_yr}") #f"../data/input/irs/county{st_yr}{end_yr}"
 
     	elif 2011 <= start_year <= 2021: 
-    		return os.path.join(wd, f"data/raw/irs/{st_yr}{end_yr}migrationdata") #f"../data/input/irs/{st_yr}{end_yr}migrationdata"
+    		return os.path.join(raw_dir, f"irs/{st_yr}{end_yr}migrationdata") #f"../data/input/irs/{st_yr}{end_yr}migrationdata"
 
     raise ValueError(f"No migration data file found for {start_year} to {end_year}")
 

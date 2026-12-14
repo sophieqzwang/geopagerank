@@ -17,3 +17,7 @@ Every python file ending in _pagerank or _pageranks has a loop that goes through
 The html will also need every year listing to be extended.
 
 No other files need adjustment; they will process all years which these files generate. Similarly, the script.js file will use any years in the html automatically.
+
+All current figures and tables are saved to G:\<GOOGLE DRIVE PATH>\Measuring and Pricing Neighborhood Characteristics\clean_pagerank\output\12_5_2025.
+
+Main datasets for website are saved to G:\<GOOGLE DRIVE PATH>\Measuring and Pricing Neighborhood Characteristics\clean_pagerank\output. You need to rename them before putting into the website repo. See Website Material README and use the a test GitHub website before pushing to the main site. 
